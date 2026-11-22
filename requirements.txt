@@ -1,0 +1,34 @@
+
+# =========================
+# Web API
+# =========================
+fastapi
+uvicorn[standard]
+python-multipart
+
+# =========================
+# Database
+# =========================
+sqlalchemy
+psycopg[binary]
+alembic
+
+# =========================
+# Configuration
+# =========================
+pydantic
+pydantic-settings
+python-dotenv
+
+# =========================
+# Document Processing
+# =========================
+pymupdf
+openpyxl
+python-magic
+
+# =========================
+# Testing
+# =========================
+pytest
+httpx
