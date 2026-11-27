@@ -1,0 +1,102 @@
+from pathlib import Path
+
+from backend.app.models import Document
+from backend.tests.conftest import TestingSessionLocal
+
+
+def test_upload_and_extract_pdf(client):
+    sample_pdf = Path("sample_documents/sample_invoice.pdf")
+
+    with sample_pdf.open("rb") as pdf_file:
+        upload_response = client.post(
+            "/documents/upload",
+            files={
+                "file": (
+                    "sample_invoice.pdf",
+                    pdf_file,
+                    "application/pdf",
+                )
+            },
+        )
+
+    assert upload_response.status_code == 201
+
+    document_id = upload_response.json()["id"]
+
+    extract_response = client.post(
+        f"/documents/{document_id}/extract"
+    )
+
+    assert extract_response.status_code == 200
+
+    result = extract_response.json()
+
+    assert result["document_id"] == document_id
+    assert result["filename"] == "sample_invoice.pdf"
+    assert result["mime_type"] == "application/pdf"
+    assert result["extraction_status"] == "completed"
+    assert result["character_count"] > 0
+    assert "Kaveri Distributors" in result["extracted_text"]
+    assert result["truncated"] is False
+
+    db = TestingSessionLocal()
+
+    try:
+        saved_document = db.get(Document, document_id)
+
+        assert saved_document is not None
+        assert saved_document.processing_status == "extracted"
+    finally:
+        db.close()
+
+
+def test_extract_missing_stored_file(client):
+    sample_pdf = Path("sample_documents/sample_invoice.pdf")
+
+    with sample_pdf.open("rb") as pdf_file:
+        upload_response = client.post(
+            "/documents/upload",
+            files={
+                "file": (
+                    "sample_invoice.pdf",
+                    pdf_file,
+                    "application/pdf",
+                )
+            },
+        )
+
+    assert upload_response.status_code == 201
+
+    document_id = upload_response.json()["id"]
+
+    db = TestingSessionLocal()
+
+    try:
+        document = db.get(Document, document_id)
+        assert document is not None
+
+        stored_file = Path(document.storage_path)
+        assert stored_file.exists()
+
+        stored_file.unlink()
+    finally:
+        db.close()
+
+    extract_response = client.post(
+        f"/documents/{document_id}/extract"
+    )
+
+    assert extract_response.status_code == 404
+    assert extract_response.json()["detail"] == (
+        "Stored document file was not found."
+    )
+
+    db = TestingSessionLocal()
+
+    try:
+        document = db.get(Document, document_id)
+
+        assert document is not None
+        assert document.processing_status == "extraction_failed"
+    finally:
+        db.close()

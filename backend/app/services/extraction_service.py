@@ -1,39 +1,31 @@
-from io import BytesIO
 from pathlib import Path
 
-import pymupdf
 from openpyxl import load_workbook
 
 from backend.app.models.document import Document
+from backend.app.services.pdf_extractor import extract_text_from_pdf
 
 
-def extract_document_text(document: Document) -> str:
-    path = Path(document.storage_path)
+EXCEL_MIME_TYPE = (
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+)
+
+
+def extract_excel_text(file_path: str) -> str:
+    """Extract text from all worksheets in an Excel workbook."""
+
+    path = Path(file_path)
 
     if not path.exists():
-        raise FileNotFoundError("Stored document file was not found.")
+        raise FileNotFoundError("Excel file was not found.")
 
-    if document.mime_type == "application/pdf":
-        with pymupdf.open(path) as pdf:
-            pages = []
+    workbook = load_workbook(
+        path,
+        read_only=True,
+        data_only=True,
+    )
 
-            for page_number, page in enumerate(pdf, start=1):
-                text = page.get_text("text")
-                pages.append(
-                    f"--- Page {page_number} ---\n{text}"
-                )
-
-            return "\n\n".join(pages)
-
-    if document.mime_type == (
-        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-    ):
-        workbook = load_workbook(
-            path,
-            read_only=True,
-            data_only=True,
-        )
-
+    try:
         output = []
 
         for worksheet in workbook.worksheets:
@@ -48,7 +40,28 @@ def extract_document_text(document: Document) -> str:
                 if any(values):
                     output.append(" | ".join(values))
 
-        workbook.close()
         return "\n".join(output)
 
-    raise ValueError("Unsupported document format.")
+    finally:
+        workbook.close()
+
+
+def extract_document_text(document: Document) -> str:
+    """
+    Extract text from a stored document based on its MIME type.
+    """
+
+    path = Path(document.storage_path)
+
+    if not path.exists():
+        raise FileNotFoundError("Stored document file was not found.")
+
+    if document.mime_type == "application/pdf":
+        return extract_text_from_pdf(str(path))
+
+    if document.mime_type == EXCEL_MIME_TYPE:
+        return extract_excel_text(str(path))
+
+    raise ValueError(
+        f"Unsupported document format: {document.mime_type}"
+    )

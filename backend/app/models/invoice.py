@@ -112,7 +112,7 @@ class InvoiceLineItem(Base):
     )
 
     invoice_id: Mapped[str] = mapped_column(
-        ForeignKey("invoices.id"),
+        ForeignKey("invoices.id", ondelete="CASCADE"),
         nullable=False,
     )
 

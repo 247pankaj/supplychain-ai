@@ -30,3 +30,11 @@ htmlcov/
 # Local databases
 *.db
 *.sqlite3
+
+# Build and distribution
+build/
+dist/
+
+# Test and tooling caches
+.mypy_cache/
+.ruff_cache/

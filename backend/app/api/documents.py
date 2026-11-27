@@ -7,9 +7,7 @@ from backend.app.api.dependencies import get_db
 from backend.app.models.document import Document
 from backend.app.services.document_service import save_document
 
-
 router = APIRouter(prefix="/documents", tags=["Documents"])
-
 
 @router.post("/upload", status_code=201)
 async def upload_document(
@@ -84,6 +82,7 @@ def get_document(
         "created_at": document.created_at,
     }
 
+
 @router.post("/{document_id}/extract")
 def extract_document(
     document_id: str,
@@ -98,23 +97,44 @@ def extract_document(
         )
 
     try:
+        document.processing_status = "processing"
+        db.commit()
+
         extracted_text = extract_document_text(document)
+
+        document.processing_status = "extracted"
+        db.commit()
+
+        truncated = len(extracted_text) > 20000
+        returned_text = extracted_text[:20000]
 
         return {
             "document_id": document.id,
             "filename": document.original_filename,
-            "extracted_text": extracted_text[:20000],
-            "truncated": len(extracted_text) > 20000,
+            "mime_type": document.mime_type,
+            "extraction_status": "completed",
+            "character_count": len(extracted_text),
+            "extracted_text": returned_text,
+            "truncated": truncated,
         }
 
-    except FileNotFoundError:
+    except FileNotFoundError as exc:
+        db.rollback()
+        document.processing_status = "extraction_failed"
+        db.commit()
+
         raise HTTPException(
             status_code=404,
             detail="Stored document file was not found.",
-        )
+        ) from exc
 
     except Exception as exc:
+        db.rollback()
+        document.processing_status = "extraction_failed"
+        db.commit()
+
         raise HTTPException(
             status_code=422,
             detail="Could not extract text from this document.",
         ) from exc
+
