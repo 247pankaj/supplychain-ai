@@ -7,6 +7,7 @@ from backend.app.core.database import check_database_connection
 from backend.app.core.init_db import create_tables
 from backend.app.api.invoices import router as invoices_router
 from backend.app.api.purchase_orders import router as purchase_orders_router
+from backend.app.api.reconciliation import router as reconciliation_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -24,6 +25,7 @@ app = FastAPI(
 app.include_router(documents_router)
 app.include_router(invoices_router)
 app.include_router(purchase_orders_router)
+app.include_router(reconciliation_router)
 
 @app.get("/")
 def root():

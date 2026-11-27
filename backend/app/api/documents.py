@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from backend.app.api.dependencies import get_db
 from backend.app.models.document import Document
 from backend.app.services.document_service import save_document
+from backend.app.services.document_chunk_service import save_document_chunks
 
 router = APIRouter(prefix="/documents", tags=["Documents"])
 
@@ -102,6 +103,12 @@ def extract_document(
 
         extracted_text = extract_document_text(document)
 
+        chunk_count = save_document_chunks(
+            db=db,
+            document_id=document.id,
+            text=extracted_text,
+        )
+
         document.processing_status = "extracted"
         db.commit()
 
@@ -115,6 +122,7 @@ def extract_document(
             "extraction_status": "completed",
             "character_count": len(extracted_text),
             "extracted_text": returned_text,
+            "chunk_count": chunk_count,
             "truncated": truncated,
         }
 

@@ -1,7 +1,10 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+
 class Settings(BaseSettings):
     database_url: str
+
+    invoice_extraction_provider: str = "regex"
 
     model_config = SettingsConfigDict(
         env_file=".env",

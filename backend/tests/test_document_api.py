@@ -2,7 +2,7 @@ from pathlib import Path
 
 from backend.app.models import Document
 from backend.tests.conftest import TestingSessionLocal
-
+from backend.app.models import DocumentChunk
 
 def test_upload_and_extract_pdf(client):
     sample_pdf = Path("sample_documents/sample_invoice.pdf")
@@ -46,6 +46,21 @@ def test_upload_and_extract_pdf(client):
 
         assert saved_document is not None
         assert saved_document.processing_status == "extracted"
+        saved_chunks = (
+        db.query(DocumentChunk)
+        .filter(DocumentChunk.document_id == document_id)
+        .order_by(DocumentChunk.chunk_index)
+        .all()
+    )
+
+        assert len(saved_chunks) > 0
+        assert saved_chunks[0].chunk_index == 0
+        assert "Kaveri Distributors" in " ".join(
+            chunk.content for chunk in saved_chunks
+        )
+        assert all(
+            chunk.embedding is None for chunk in saved_chunks
+        )
     finally:
         db.close()
 

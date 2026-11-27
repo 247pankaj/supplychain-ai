@@ -10,8 +10,8 @@ from backend.app.schemas.invoice import (
     InvoiceResponse,
 )
 from backend.app.services.extraction_service import extract_document_text
-from backend.app.services.invoice_extraction_service import (
-    extract_invoice_fields,
+from backend.app.services.invoice_extractor_factory import (
+    get_invoice_extractor,
 )
 from backend.app.services.invoice_persistence_service import (
     save_invoice,
@@ -20,6 +20,7 @@ from backend.app.services.invoice_persistence_service import (
     get_all_invoices,
 )
 from backend.app.services.invoice_validation_service import validate_invoice
+from backend.tests.test_invoice_extraction_service import extractor
 
 
 router = APIRouter(tags=["Invoices"])
@@ -73,7 +74,8 @@ def process_invoice(
             )
 
         # 5. Extract structured invoice fields.
-        invoice_data = extract_invoice_fields(extracted_text)
+        extractor = get_invoice_extractor()
+        invoice_data = extractor.extract(extracted_text)
 
         # 6. Validate invoice calculations.
         validation_errors = validate_invoice(invoice_data)
