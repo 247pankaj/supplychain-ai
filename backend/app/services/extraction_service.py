@@ -1,7 +1,7 @@
 from io import BytesIO
 from pathlib import Path
 
-import fitz
+import pymupdf
 from openpyxl import load_workbook
 
 from backend.app.models.document import Document
@@ -14,7 +14,7 @@ def extract_document_text(document: Document) -> str:
         raise FileNotFoundError("Stored document file was not found.")
 
     if document.mime_type == "application/pdf":
-        with fitz.open(path) as pdf:
+        with pymupdf.open(path) as pdf:
             pages = []
 
             for page_number, page in enumerate(pdf, start=1):
