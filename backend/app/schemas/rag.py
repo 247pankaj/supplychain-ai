@@ -12,6 +12,10 @@ class RAGRequest(BaseModel):
         le=20,
         description="Maximum number of document chunks to retrieve",
     )
+    document_id: str | None = Field(
+        default=None,
+        description="Optional document ID to restrict retrieval to a specific document",
+    )
 
     @field_validator("question")
     @classmethod

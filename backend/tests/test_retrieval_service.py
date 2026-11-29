@@ -86,3 +86,74 @@ def test_search_similar_chunks_rejects_invalid_limit(db_session):
                 query="Payment terms",
                 limit=0,
             )
+
+def test_search_similar_chunks_filters_by_document_id(db_session):
+    documents = [
+        Document(
+            original_filename="invoice_a.txt",
+            file_hash="a" * 64,
+            storage_path="/tmp/invoice_a.txt",
+            mime_type="text/plain",
+            file_size=100,
+            processing_status="extracted",
+        ),
+        Document(
+            original_filename="invoice_b.txt",
+            file_hash="b" * 64,
+            storage_path="/tmp/invoice_b.txt",
+            mime_type="text/plain",
+            file_size=100,
+            processing_status="extracted",
+        ),
+    ]
+
+    db_session.add_all(documents)
+    db_session.flush()
+
+    chunks = [
+        DocumentChunk(
+            document_id=documents[0].id,
+            chunk_index=0,
+            content="Invoice A total is EUR 100.",
+            embedding=[0.1] * 768,
+        ),
+        DocumentChunk(
+            document_id=documents[1].id,
+            chunk_index=0,
+            content="Invoice B total is EUR 200.",
+            embedding=[0.1] * 768,
+        ),
+    ]
+
+    db_session.add_all(chunks)
+    db_session.flush()
+
+    with patch(
+        "backend.app.services.retrieval_service.GeminiEmbeddingService",
+        FakeEmbeddingService,
+    ):
+        service = RetrievalService()
+
+        filtered_results = service.search_similar_chunks(
+            db=db_session,
+            query="What is the invoice total?",
+            limit=10,
+            document_id=documents[0].id,
+        )
+
+        all_results = service.search_similar_chunks(
+            db=db_session,
+            query="What is the invoice total?",
+            limit=10,
+        )
+
+    assert len(filtered_results) == 1
+    assert filtered_results[0].content == "Invoice A total is EUR 100."
+
+    assert len(all_results) == 2
+    assert {
+        chunk.content for chunk in all_results
+    } == {
+        "Invoice A total is EUR 100.",
+        "Invoice B total is EUR 200.",
+    }

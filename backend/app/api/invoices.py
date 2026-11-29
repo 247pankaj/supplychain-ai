@@ -20,7 +20,6 @@ from backend.app.services.invoice_persistence_service import (
     get_all_invoices,
 )
 from backend.app.services.invoice_validation_service import validate_invoice
-from backend.tests.test_invoice_extraction_service import extractor
 
 
 router = APIRouter(tags=["Invoices"])

@@ -13,6 +13,7 @@ if not document_id:
 else:
     filename = st.session_state.get("document_filename", "Selected document")
     st.success(f"Document selected: {filename}")
+    st.caption("AI answers are based only on the selected document.")
 
     st.divider()
 
@@ -35,6 +36,7 @@ else:
                         json={
                             "question": question,
                             "limit": 5,
+                            "document_id": document_id,
                         },
                         timeout=120,
                     )

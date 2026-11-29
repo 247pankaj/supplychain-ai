@@ -36,6 +36,7 @@ def test_ask_returns_answer_and_sources(service):
         db=db,
         question="What is the invoice total?",
         limit=3,
+        document_id=None,
     )
 
     assert result["question"] == "What is the invoice total?"
@@ -48,6 +49,7 @@ def test_ask_returns_answer_and_sources(service):
         db=db,
         query="What is the invoice total?",
         limit=3,
+        document_id=None,
     )
 
     service.answer_service.generate_answer.assert_called_once_with(
@@ -78,6 +80,41 @@ def test_ask_rejects_empty_question(service):
         service.ask(
             db=MagicMock(),
             question=" ",
+        )
+
+    service.retrieval_service.search_similar_chunks.assert_not_called()
+    service.answer_service.generate_answer.assert_not_called()
+
+def test_ask_accepts_existing_document_id(service):
+    db = MagicMock()
+    db.get.return_value = SimpleNamespace(id="doc-123")
+
+    service.retrieval_service.search_similar_chunks.return_value = []
+    service.answer_service.generate_answer.return_value = "Answer"
+
+    service.ask(
+        db=db,
+        question="What is the invoice total?",
+        document_id="doc-123",
+    )
+
+    db.get.assert_called_once()
+    service.retrieval_service.search_similar_chunks.assert_called_once_with(
+        db=db,
+        query="What is the invoice total?",
+        limit=5,
+        document_id="doc-123",
+    )
+
+def test_ask_rejects_nonexistent_document_id(service):
+    db = MagicMock()
+    db.get.return_value = None
+
+    with pytest.raises(ValueError, match="was not found"):
+        service.ask(
+            db=db,
+            question="What is the invoice total?",
+            document_id="missing-doc",
         )
 
     service.retrieval_service.search_similar_chunks.assert_not_called()

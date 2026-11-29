@@ -16,6 +16,7 @@ class RetrievalService:
         db: Session,
         query: str,
         limit: int = 5,
+        document_id: str | None = None,
     ) -> list[DocumentChunk]:
         """Find document chunks semantically similar to a query."""
 
@@ -31,9 +32,17 @@ class RetrievalService:
             query_embedding
         )
 
+        statement = select(DocumentChunk).where(
+            DocumentChunk.embedding.is_not(None)
+        )
+
+        if document_id is not None:
+            statement = statement.where(
+                DocumentChunk.document_id == document_id
+            )
+
         statement = (
-            select(DocumentChunk)
-            .where(DocumentChunk.embedding.is_not(None))
+            statement
             .order_by(distance)
             .limit(limit)
         )

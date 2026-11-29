@@ -21,6 +21,7 @@ def ask_documents(
             db=db,
             question=request.question,
             limit=request.limit,
+            document_id=request.document_id,
         )
 
         return RAGResponse(**result)
