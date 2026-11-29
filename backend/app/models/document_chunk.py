@@ -46,11 +46,8 @@ class DocumentChunk(Base):
         nullable=False,
     )
 
-    embedding = mapped_column(
-        Vector(),
-        nullable=True,
-    )
-
+    embedding = mapped_column(Vector(768), nullable=True)
+    
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,

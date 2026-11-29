@@ -40,3 +40,5 @@ openai
 
 
 pgvector
+
+google-genai==3.6.1
