@@ -114,7 +114,10 @@ def save_document(
 
         raise HTTPException(
             status_code=409,
-            detail="This document has already been uploaded.",
+            detail={
+                "message": "This document has already been uploaded.",
+                "existing_document_id": existing.id if existing else None,
+            },
         ) from None
 
     except Exception:

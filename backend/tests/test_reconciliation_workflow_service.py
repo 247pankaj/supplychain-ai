@@ -70,6 +70,7 @@ def test_successful_reconciliation(db_session):
         supplier_name="Kaveri Distributors",
         purchase_order_number="PO-2026-101",
         currency="EUR",
+        subtotal=2200,
         total_amount=2200,
     )
 

@@ -70,12 +70,12 @@ def reconcile_invoice_with_purchase_order(
             po_currency or None,
         )
 
-    # 4. Compare document totals.
-    if invoice.total_amount != purchase_order.total_amount:
+    # 4. Compare invoice subtotal (excluding tax) with PO total.
+    if invoice.subtotal != purchase_order.total_amount:
         add_discrepancy(
-            "total_amount",
-            "Invoice total does not match Purchase Order total.",
-            str(invoice.total_amount),
+            "subtotal",
+            "Invoice subtotal does not match Purchase Order total.",
+            str(invoice.subtotal),
             str(purchase_order.total_amount),
         )
 

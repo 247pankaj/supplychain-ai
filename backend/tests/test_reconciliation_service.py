@@ -12,6 +12,7 @@ def create_invoice(**overrides):
         "supplier_name": "Kaveri Distributors",
         "purchase_order_number": "PO-2026-101",
         "currency": "EUR",
+        "subtotal": Decimal("2200.00"),
         "total_amount": Decimal("2200.00"),
         "line_items": [
             SimpleNamespace(
@@ -153,16 +154,47 @@ def test_currency_mismatch():
     assert any(item.field == "currency" for item in result.discrepancies)
 
 
-def test_total_amount_mismatch():
-    invoice = create_invoice(total_amount=Decimal("2300.00"))
+
+def test_invoice_with_vat_matches_purchase_order_subtotal():
+    invoice = create_invoice(
+        subtotal=Decimal("1340.00"),
+        total_amount=Decimal("1621.40"),
+    )
+
+    purchase_order = create_purchase_order(
+        total_amount=Decimal("1340.00"),
+    )
 
     result = reconcile_invoice_with_purchase_order(
         invoice,
-        create_purchase_order(),
+        purchase_order,
+    )
+
+    assert result.status == "matched"
+    assert result.discrepancies == []
+
+
+def test_subtotal_mismatch():
+    invoice = create_invoice(
+        subtotal=Decimal("1500.00"),
+        total_amount=Decimal("1815.00"),
+    )
+
+    purchase_order = create_purchase_order(
+        total_amount=Decimal("1340.00"),
+    )
+
+    result = reconcile_invoice_with_purchase_order(
+        invoice,
+        purchase_order,
     )
 
     assert result.status == "mismatched"
-    assert any(item.field == "total_amount" for item in result.discrepancies)
+    assert any(
+        item.field == "subtotal"
+        for item in result.discrepancies
+    )
+
 
 
 def test_unexpected_invoice_line_item():

@@ -35,6 +35,7 @@ def test_reconciliation_endpoint_returns_matched(client):
             supplier_name="Kaveri Distributors",
             purchase_order_number="PO-API-001",
             currency="EUR",
+            subtotal=1000.00,
             total_amount=1000.00,
         )
 
