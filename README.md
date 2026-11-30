@@ -1,80 +1,107 @@
 # 📦 SupplyChain AI
 
-**AI-powered Supplier Document Intelligence**
+**AI-Powered Supplier Document Intelligence and Reconciliation**
 
-SupplyChain AI is an AI-powered document processing platform designed to help businesses extract, understand, and reconcile information from supplier documents.
+SupplyChain AI is a Python-based document intelligence platform that helps businesses process supplier documents, extract structured information, search document content using natural language, and reconcile invoices against purchase orders.
 
-It combines Python, FastAPI, PostgreSQL, Gemini LLMs, vector embeddings, and Retrieval-Augmented Generation (RAG) to transform unstructured supplier documents into searchable and actionable information.
+The platform combines **Google Gemini, Retrieval-Augmented Generation (RAG), vector embeddings, FastAPI, PostgreSQL, and pgvector** to transform unstructured supplier documents into searchable and actionable business information.
+
+It demonstrates practical AI engineering alongside enterprise backend development, data validation, and deterministic business-rule processing.
+
+## Application Screenshots
+
+### Document Q&A — AI-powered question answering
+
+Ask questions about an uploaded supplier document and receive answers grounded in its content.
+
+![Document Q&A](docs/screenshots/document-qa.png)
+
+### Source Evidence — Traceable AI responses
+
+View the source evidence used by the AI to generate its answer, helping users verify the information.
+
+![Source Evidence](docs/screenshots/document-qa-evidence.png)
 
 ## 🚀 Features
 
-### Document Processing
-- Upload supplier documents through a web interface.
-- Extract text from PDF and Excel documents.
+### 1. Document Processing
+- Upload PDF and Excel supplier documents through a Streamlit interface.
+- Extract text from PDF and Excel files.
 - Store document metadata in PostgreSQL.
 - Prevent duplicate uploads using file hashing.
+- Split extracted content into searchable document chunks.
 
-### AI-Powered Invoice Extraction
+### 2. AI-Powered Invoice Extraction
 - Extract structured invoice information using Google Gemini.
-- Validate extracted invoice data using Pydantic.
-- Support configurable extraction providers.
-- Extract invoice numbers, dates, supplier details, currencies, totals, and line items.
+- Validate extracted data using Pydantic schemas.
+- Support configurable invoice extraction providers.
+- Extract invoice numbers, dates, supplier details, currencies, totals, tax amounts, and line items.
 
-### Purchase Order Reconciliation
-- Compare invoice information against purchase orders.
-- Validate supplier, PO reference, currency, totals, quantities, and prices.
-- Identify missing or mismatched line items.
-- Return structured reconciliation results.
+### 3. Invoice–Purchase Order Reconciliation
+- Match invoices with their associated purchase orders.
+- Validate supplier names, PO references, currencies, subtotals, quantities, and prices.
+- Identify unexpected or missing line items.
+- Generate structured discrepancy reports.
+- Use deterministic Python business rules for reconciliation rather than relying on an LLM to perform financial comparisons.
 
-### Retrieval-Augmented Generation (RAG)
-- Split document text into searchable chunks.
-- Generate vector embeddings using Gemini.
-- Store embeddings in PostgreSQL with pgvector.
-- Retrieve semantically relevant document content.
-- Generate answers using Gemini based on retrieved document context.
-- Return supporting document sources with answers.
+### 4. Retrieval-Augmented Generation (RAG)
+- Split extracted document text into searchable chunks.
+- Generate vector embeddings using Google's Gemini Embedding API.
+- Store embeddings in PostgreSQL using pgvector.
+- Retrieve semantically relevant document content using vector similarity.
+- Generate natural-language answers using Gemini and retrieved document context.
+- Restrict retrieval to a selected document when document-scoped Q&A is requested.
+- Return supporting source content alongside AI-generated answers.
+- Handle questions when the requested information is not present in the retrieved context.
 
-### Web Interface
-- Built with Streamlit.
-- Upload supplier documents.
-- Trigger document extraction.
-- Ask questions about uploaded documents.
-- Display AI answers and supporting source content.
+### 5. Streamlit Web Interface
+Four application sections:
+- **Document Processing:** Upload and extract supplier documents.
+- **AI Extraction:** Review extracted document content.
+- **Document Q&A:** Ask natural-language questions about a selected document.
+- **Reconciliation:** Compare invoice records against purchase orders and review discrepancies.
 
 ## 🏗️ Architecture
 
 ```text
-                 Streamlit Frontend
-                         |
-                         v
-                   FastAPI Backend
-                         |
-          +--------------+--------------+
-          |              |              |
-          v              v              v
-    Document        Invoice          RAG
-    Processing      Extraction       Pipeline
-          |              |              |
-          v              v              v
-     PDF/Excel        Gemini       Text Chunking
-     Extraction       LLM          & Embeddings
-          |              |              |
-          +--------------+--------------+
-                         |
-                         v
-                    PostgreSQL
-                      + pgvector
+                  Streamlit Frontend
+                          |
+                          v
+                    FastAPI Backend
+                          |
+          +---------------+---------------+
+          |               |               |
+          v               v               v
+    Document          Invoice           RAG
+    Processing        Extraction        Pipeline
+          |               |               |
+          v               v               v
+     PDF / Excel       Gemini LLM     Text Chunking
+     Extraction        Extraction     & Embeddings
+          |               |               |
+          |               |               v
+          |               |          Semantic Search
+          |               |          (pgvector)
+          |               |               |
+          +---------------+---------------+
+                          |
+                          v
+                     PostgreSQL
+                          |
+                          v
+                 Reconciliation Engine
+                 (Deterministic Rules)
 ```
 
 ## 🛠️ Technology Stack
 
 | Area | Technology |
 |---|---|
-| Programming Language | Python |
-| Backend API | FastAPI |
+| Language | Python 3.13 |
+| Backend | FastAPI |
 | Frontend | Streamlit |
 | Database | PostgreSQL |
-| Vector Database | pgvector |
+| Vector Search | pgvector |
 | ORM | SQLAlchemy |
 | Data Validation | Pydantic |
 | LLM | Google Gemini |
@@ -88,7 +115,6 @@ It combines Python, FastAPI, PostgreSQL, Gemini LLMs, vector embeddings, and Ret
 
 ```text
 supplychain-ai/
-│
 ├── backend/
 │   ├── app/
 │   │   ├── api/
@@ -96,16 +122,12 @@ supplychain-ai/
 │   │   ├── models/
 │   │   ├── schemas/
 │   │   └── services/
-│   │
 │   └── tests/
-│
 ├── frontend/
-│   └── app.py
-│
+│   ├── app.py
+│   └── pages/
 ├── infrastructure/
-│
 ├── sample_documents/
-│
 ├── requirements.txt
 ├── docker-compose.yml
 ├── .env.example
@@ -116,7 +138,6 @@ supplychain-ai/
 ## ⚙️ Getting Started
 
 ### Prerequisites
-
 - Python 3.13
 - Docker Desktop
 - Google Gemini API key
@@ -143,7 +164,7 @@ pip install -r requirements.txt
 
 ### 4. Configure environment variables
 
-Create a `.env` file in the project root.
+Create a `.env` file in the project root using `.env.example` as a template.
 
 ```env
 DATABASE_URL=postgresql+psycopg://supplychain_user:local_dev_password@localhost:5432/supplychain
@@ -161,7 +182,7 @@ Never commit `.env` or expose API keys publicly.
 docker compose up -d
 ```
 
-Enable the pgvector extension:
+Enable pgvector if it is not already enabled:
 
 ```bash
 docker exec -it supplychain-postgres psql -U supplychain_user -d supplychain -c "CREATE EXTENSION IF NOT EXISTS vector;"
@@ -173,73 +194,48 @@ docker exec -it supplychain-postgres psql -U supplychain_user -d supplychain -c 
 uvicorn backend.app.main:app --reload
 ```
 
-API documentation:
+Swagger API documentation:
 
 http://127.0.0.1:8000/docs
 
 ### 7. Start the Streamlit frontend
 
-Open a second terminal, activate the virtual environment, and run:
+Open another terminal, activate the virtual environment, and run:
 
 ```bash
 streamlit run frontend/app.py
 ```
 
-Open:
+Open the application:
 
 http://localhost:8501
 
 ## 🧪 Running Tests
 
-Run the complete test suite:
+Run the backend test suite:
 
 ```bash
-pytest -v
+pytest backend/tests/ -v
 ```
 
-The project currently has **98 passing automated tests**.
+**Latest verified result: 102 passed, 5 warnings.**
+
+The warnings are existing non-blocking dependency deprecation warnings.
 
 ## 🔌 Main API Endpoints
 
 | Endpoint | Purpose |
 |---|---|
 | `POST /documents/upload` | Upload a supplier document |
-| `POST /documents/{document_id}/extract` | Extract document information |
-| `POST /invoices` | Process invoice data |
-| `POST /purchase-orders` | Process purchase order data |
-| `POST /reconciliation/invoices/{invoice_id}` | Reconcile an invoice |
-| `POST /retrieval/search` | Search document chunks |
-| `POST /rag/ask` | Ask questions about uploaded documents |
+| `GET /documents` | List uploaded documents |
+| `GET /documents/{document_id}` | Get document details |
+| `POST /documents/{document_id}/extract` | Extract document text |
+| `POST /documents/{document_id}/process-invoice` | Extract and persist invoice data |
+| `GET /invoices` | List processed invoices |
+| `GET /invoices/{invoice_id}` | Get invoice details |
+| `POST /purchase-orders/documents/{document_id}/process-purchase-order` | Process a purchase order |
+| `POST /reconciliation/invoices/{invoice_id}` | Reconcile an invoice against a purchase order |
+| `POST /retrieval/search` | Search document chunks using semantic similarity |
+| `POST /rag/ask` | Ask questions using retrieval-augmented generation |
 
-See the interactive Swagger documentation for request and response schemas.
-
-## 🧠 AI Engineering Concepts Demonstrated
-
-- LLM-powered structured information extraction.
-- Prompt engineering and schema validation.
-- Embedding generation and semantic search.
-- Vector similarity search using pgvector.
-- Retrieval-Augmented Generation (RAG).
-- Evidence-backed AI responses.
-- Modular service architecture.
-- API integration and automated testing.
-
-## 🔮 Future Enhancements
-
-- Human-in-the-loop approval workflows.
-- Agentic document processing and orchestration.
-- Three-way invoice, purchase order, and goods receipt matching.
-- Advanced exception management.
-- Azure cloud deployment.
-- Authentication and role-based access control.
-- Production monitoring and observability.
-
-## ⚠️ Project Status
-
-This is a portfolio project under active development. It currently provides a working local MVP for document upload, invoice extraction, purchase order reconciliation, semantic retrieval, and RAG-based question answering.
-
-Cloud deployment and advanced agentic workflows are planned enhancements, not currently implemented features.
-
-## 👨‍💻 Author
-
-Developed as a practical AI engineering portfolio project demonstrating the integration of enterprise software engineering, Python backend development, and Generative AI.
+Interactive API documentation is available through FastAPI Swagger at `/docs`.
